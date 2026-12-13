@@ -1,0 +1,5 @@
+Attribute,Subgroup,Count,Actual_Churn_Rate,Selection_Rate,Recall_TPR,FPR,F1_Score
+gender,Female,687,0.2809,0.3959,0.7772,0.247,0.6452
+gender,Male,722,0.2507,0.4072,0.8122,0.2717,0.6189
+SeniorCitizen,No,1187,0.2325,0.3547,0.7536,0.2338,0.5968
+SeniorCitizen,Yes,222,0.4414,0.6532,0.9082,0.4516,0.7325

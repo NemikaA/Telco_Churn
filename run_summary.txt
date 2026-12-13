@@ -1,0 +1,156 @@
+========================================================================
+TASK 1: EXPLORATORY DATA ANALYSIS (EDA)
+========================================================================
+Raw dataset shape: 7,043 rows x 21 columns
+Imputed TotalCharges blanks to 0.0: 11 rows (of which tenure == 0: 11 rows; 0 rows dropped)
+
+--- Target Class Distribution (Churn) ---
+       Count  Percentage (%)
+Churn                       
+No      5174           73.46
+Yes     1869           26.54
+
+--- Numerical Feature Summary Statistics ---
+        tenure  MonthlyCharges  TotalCharges
+count  7043.00         7043.00       7043.00
+mean     32.37           64.76       2279.73
+std      24.56           30.09       2266.79
+min       0.00           18.25          0.00
+25%       9.00           35.50        398.55
+50%      29.00           70.35       1394.55
+75%      55.00           89.85       3786.60
+max      72.00          118.75       8684.80
+
+--- Churn Rate by Contract ---
+                Total  Churned  Churn_Rate (%)
+Contract                                      
+Month-to-month   3875     1655           42.71
+One year         1473      166           11.27
+Two year         1695       48            2.83
+
+--- Churn Rate by PaymentMethod ---
+                           Total  Churned  Churn_Rate (%)
+PaymentMethod                                            
+Electronic check            2365     1071           45.29
+Mailed check                1612      308           19.11
+Bank transfer (automatic)   1544      258           16.71
+Credit card (automatic)     1522      232           15.24
+
+--- Churn Rate by InternetService ---
+                 Total  Churned  Churn_Rate (%)
+InternetService                                
+Fiber optic       3096     1297           41.89
+DSL               2421      459           18.96
+No                1526      113            7.40
+
+--- Numerical Correlation Matrix (with Churn_Binary) ---
+                tenure  MonthlyCharges  TotalCharges  Churn_Binary
+tenure          1.0000          0.2479        0.8262       -0.3522
+MonthlyCharges  0.2479          1.0000        0.6512        0.1934
+TotalCharges    0.8262          0.6512        1.0000       -0.1983
+Churn_Binary   -0.3522          0.1934       -0.1983        1.0000
+
+Saved 4 EDA plots (300 dpi) to 'eda_plots/'.
+
+========================================================================
+TASK 2: CLASSIFICATION PIPELINE (BASELINE VS. TUNED & IMBALANCE-AWARE)
+========================================================================
+Train set: 5,634 rows | Churn rate: 26.54%
+Test set : 1,409 rows | Churn rate: 26.54%
+Engineered features: TotalServices, HasAutoPay (total raw+engineered cols: 21)
+
+--- Full Evaluation Results (Held-Out Test Set) ---
+                         Model  Threshold  Accuracy  Precision  Recall  F1-Score  ROC-AUC  PR-AUC  TN  FP  FN  TP
+                KNN (Baseline)       0.50    0.7644     0.5597  0.5267    0.5427   0.7794  0.5185 880 155 177 197
+Logistic Regression (Baseline)       0.50    0.8062     0.6593  0.5588    0.6049   0.8422  0.6348 927 108 165 209
+      Random Forest (Baseline)       0.50    0.7835     0.6146  0.4947    0.5481   0.8184  0.6023 919 116 189 185
+                   KNN (Tuned)       0.36    0.7445     0.5130  0.7380    0.6053   0.8254  0.6106 773 262  98 276
+   Logistic Regression (Tuned)       0.50    0.7630     0.5403  0.7166    0.6161   0.8413  0.6285 807 228 106 268
+         Random Forest (Tuned)       0.50    0.7544     0.5247  0.7941    0.6319   0.8429  0.6534 766 269  77 297
+
+--- Best Tuned Hyperparameters (JSON) ---
+{
+  "KNN (Tuned)": {
+    "cv_scoring": "roc_auc",
+    "best_cv_score": 0.8338,
+    "best_params": {
+      "clf__metric": "manhattan",
+      "clf__n_neighbors": 45,
+      "clf__weights": "uniform"
+    },
+    "oof_optimal_threshold": 0.36,
+    "oof_f1_at_threshold": 0.6202
+  },
+  "Logistic Regression (Tuned)": {
+    "cv_scoring": "f1",
+    "best_cv_score": 0.6368,
+    "best_params": {
+      "clf__C": 5.0,
+      "clf__class_weight": {
+        "0": 1,
+        "1": 2
+      },
+      "clf__solver": "lbfgs"
+    }
+  },
+  "Random Forest (Tuned)": {
+    "cv_scoring": "f1",
+    "best_cv_score": 0.6366,
+    "best_params": {
+      "clf__class_weight": "balanced",
+      "clf__max_depth": 10,
+      "clf__min_samples_leaf": 10,
+      "clf__n_estimators": 300
+    }
+  }
+}
+
+--- Confusion Matrix Breakdown (TN, FP, FN, TP) ---
+                         Model  Threshold  TN  FP  FN  TP
+                KNN (Baseline)       0.50 880 155 177 197
+Logistic Regression (Baseline)       0.50 927 108 165 209
+      Random Forest (Baseline)       0.50 919 116 189 185
+                   KNN (Tuned)       0.36 773 262  98 276
+   Logistic Regression (Tuned)       0.50 807 228 106 268
+         Random Forest (Tuned)       0.50 766 269  77 297
+
+--- Top 8 Tuned Logistic Regression Log-Odds Coefficients ---
+                       Feature  Coefficient
+   InternetService_Fiber optic       2.2426
+                MonthlyCharges      -1.7725
+             Contract_Two year      -1.4111
+                        tenure      -1.2260
+MultipleLines_No phone service      -0.7735
+                 TotalServices       0.7219
+             Contract_One year      -0.7148
+                  TotalCharges       0.5442
+
+--- Top 8 Tuned Random Forest Gini Feature Importances ---
+                    Feature  Importance
+    Contract_Month-to-month      0.1513
+                     tenure      0.1115
+               TotalCharges      0.0876
+          OnlineSecurity_No      0.0644
+             TechSupport_No      0.0641
+          Contract_Two year      0.0640
+             MonthlyCharges      0.0545
+InternetService_Fiber optic      0.0527
+
+========================================================================
+TASK 3: AI ETHICS & SUBGROUP FAIRNESS AUDIT
+========================================================================
+Selected Best Tuned Model (by F1, tie-break ROC-AUC): Random Forest (Tuned) (F1 = 0.6319, ROC-AUC = 0.8429)
+
+--- Subgroup Fairness Audit Results (Held-Out Test Set) ---
+    Attribute Subgroup  Count  Actual_Churn_Rate  Selection_Rate  Recall_TPR    FPR  F1_Score
+       gender   Female    687             0.2809          0.3959      0.7772 0.2470    0.6452
+       gender     Male    722             0.2507          0.4072      0.8122 0.2717    0.6189
+SeniorCitizen       No   1187             0.2325          0.3547      0.7536 0.2338    0.5968
+SeniorCitizen      Yes    222             0.4414          0.6532      0.9082 0.4516    0.7325
+
+--- Fairness Disparity Summary (Max - Min Across Subgroups) ---
+gender         | Selection Rate Gap: 0.0113 | Recall (TPR) Gap: 0.0350 | FPR Gap: 0.0247
+SeniorCitizen  | Selection Rate Gap: 0.2985 | Recall (TPR) Gap: 0.1546 | FPR Gap: 0.2178
+
+Saved 5 model & fairness plots (300 dpi) to 'model_plots/'.
+Saved 'results_table.csv' and 'fairness_audit.csv'.
